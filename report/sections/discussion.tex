@@ -1,0 +1,34 @@
+\section{Discussion and Analysis}
+\label{sec:discussion}
+\paragraph{What worked.}
+The main idea held up.
+v1 and v2 use the same model, and the only real change is that v2's frames come with true actions.
+That was enough to turn a video generator into something that can be steered with a mouse and keyboard.
+The shuffled control matters here: it has the same data, model and training, and it is not controllable at all.
+Generating data with bots also scaled well.
+Once the pipeline ran on its own, it produced 11 hours of paired data over a few weeks of nights, with no human playing.
+
+\paragraph{The model learns what the data shows.}
+Every weak control in \cref{tab:ratings} is an action the bots rarely or never do.
+The bots never crouch or switch weapons, and they jump and reload in under 1\,\% of frames, so the model has almost no examples to learn from.
+The same goes for fast turns, which explains why large commanded turns level off in \cref{fig:h1}.
+This is a limit of bot data, not of the model.
+Human play, or bots set up to use more of the controls, would fix it.
+
+\paragraph{Labels from game state.}
+Computing labels from the game state worked well for the mouse, movement and fire (95--100\,\% in \cref{tab:labelacc}), but it has blind spots.
+Movement keys are inferred from motion, so walking into a wall produces no W, and a key press only shows up once the player is actually moving.
+The hardest part was timing rather than the rules themselves.
+A one-frame offset between frames and labels, caused by a game update, was invisible in every automatic check and was only found by looking at the frames.
+
+\paragraph{Smoke (H2).}
+The proposal planned a second experiment: does the model handle CS2's 3D smoke grenades worse than the rest of the scene?
+It needs matches in which bots throw many smokes, and we used the available time to finish the main dataset and models instead.
+We leave H2 as future work.
+The smoke masks and metrics for it are already part of the code.
+
+\paragraph{Limitations.}
+All data comes from one map with rifle-only bots, so we do not know how the model handles other maps or human-style play.
+The frames are very small ($56{\times}30$ before upsampling), so distant players are only a few pixels.
+The rotation estimate in H1 tracks camera turns but is confused by moving players, and on real frames it agrees with the true rotation at $r=0.78$.
+Each model was trained once, so we cannot report variation between training runs.

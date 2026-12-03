@@ -754,16 +754,10 @@ def test_cli_report_assets(results_dir: Path, tmp_path: Path, capsys: pytest.Cap
 
 
 def _report_sources(repo_root: Path, dest: Path) -> Path | None:
-    """Copy the report draft (branch ``feat/37-report``, else the working tree's ``report/``) into ``dest``."""
-    git = subprocess.run(
-        ["git", "-C", str(repo_root), "archive", "feat/37-report", "report"], capture_output=True, check=False
-    )
-    if git.returncode == 0:
-        subprocess.run(["tar", "-x", "-C", str(dest)], input=git.stdout, check=True)
-    elif (repo_root / "report" / "placeholders.tex").exists():
-        shutil.copytree(repo_root / "report", dest / "report")
-    else:
+    """Copy the working tree's ``report/`` into ``dest`` (the report lives on main since #37)."""
+    if not (repo_root / "report" / "main.tex").exists():
         return None
+    shutil.copytree(repo_root / "report", dest / "report")
     return dest / "report"
 
 
@@ -772,7 +766,7 @@ def _report_sources(repo_root: Path, dest: Path) -> Path | None:
 def test_report_compiles(complete: bool, results_dir: Path, tmp_path: Path, repo_root: Path) -> None:
     report = _report_sources(repo_root, tmp_path)
     if report is None:
-        pytest.skip("no report draft (feat/37-report) to compile")
+        pytest.skip("no report/main.tex to compile")
     if complete:  # a model name with an underscore, and the fixture's negative shuffled r (in the abstract's math)
         h1 = json.loads((results_dir / "h1" / "summary.json").read_text())
         h1["results"]["v2_final"] = h1["results"]["v2"]
@@ -800,4 +794,4 @@ def test_report_compiles(complete: bool, results_dir: Path, tmp_path: Path, repo
         text = subprocess.run(
             ["pdftotext", str(report / "main.pdf"), "-"], capture_output=True, text=True, check=False
         ).stdout
-        assert re.search(r"r\s*=\s*[\u2212-]\s*0\.01", text)  # the negative r is typeset in math mode
+        assert re.search(r"[\u2212-]\s*0\.01", text)  # the fixture's negative shuffled r (H1 table) keeps its minus

@@ -1,0 +1,13 @@
+{
+  "source": "Dataset build on the Mill (Quest 13, Nov 18, 2026): split_demos(demo_kinds, test_fraction=0.1, seed=0); hours = frames / 16 fps / 3600",
+  "demos": {"train": 91, "test": 11, "total": 102},
+  "by_kind": {
+    "dm": {
+      "train": {"episodes": 1006, "frames": 564842, "hours": 9.807},
+      "test": {"episodes": 122, "frames": 69374, "hours": 1.204}
+    }
+  },
+  "train": {"episodes": 1006, "frames": 564842, "hours": 9.807},
+  "test": {"episodes": 122, "frames": 69374, "hours": 1.204},
+  "total": {"episodes": 1128, "frames": 634216, "hours": 11.011}
+}
