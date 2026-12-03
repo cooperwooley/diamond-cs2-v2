@@ -13,4 +13,6 @@ under `$DCS2_ROOT` on the PC or `$S` on the Mill.
 - `carried/` (#34): loss curves (v1 vs v2), rollouts and FID at 30x56.
 - `play_fps.json` (#28): play FPS by sampler setting on the RTX 3060.
 - `play_ratings.json` (#31): by-hand 0/1/2 ratings of 14 controls in play, with the train label rate of each action.
-- Later: `label_accuracy.json` (#18), `h2/` (#33).
+- `label_accuracy.json`, `label_check/` (#18): label accuracy from a hand-checked 20 s clip, with the reviewed and the
+  scored review sheets and the timing rule used to score them (`label_check/README.md`).
+- Later: `h2/` (#33).

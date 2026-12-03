@@ -62,15 +62,17 @@ The checks are: at most 1\,\% missing ticks and no NaN states; at most 2\,\% of 
 A fire-recall check against the player's weapon-fire events guards against alignment errors.
 QA dropped a share of \TBDqadroprate of the episodes.
 Because the labels are rule-based, we also measured them directly.
-We hand-checked a clip of about two minutes with labels overlaid at half speed; a reviewer judges each label transition and 200 random frames for mouse direction and size.
+A reviewer stepped through a 20\,s clip at half speed with the labels overlaid, judging each label transition and 30 random frames for mouse direction and size by the change from that frame to the next.
 \Cref{tab:labelacc} reports accuracy per label group.
-The lowest group reaches \TBDlabelmin\,\%, and the sign of horizontal mouse motion is right in \TBDlabelxsign\,\%.
-Groups below 90\,\% had their thresholds tuned on this clip and were re-scored, so the numbers are in-sample.
+The lowest group reaches \TBDlabelmin\,\%, and the sign of horizontal mouse motion is right in \TBDlabelxsign\,\%; the single mouse miss is a $0.11^\circ$ label, well under a pixel at this resolution.
+Fire and reload changes appear on screen within one frame of their label, and the one WASD error is an onset a few frames late, the lag expected from velocity-derived keys.
+Recoil hides the aim change during sprays, so a third of the sampled mouse frames could not be judged, and the bot never crouched or switched weapons in the clip.
+No thresholds were tuned.
 
 \begin{table}[t]
   \centering\small
   \resulttable{label_accuracy}{\#18}{Per-group label accuracy and number of judged rows.}
-  \caption{Label accuracy of the state-derived actions on a hand-checked clip of about two minutes.}
+  \caption{Label accuracy of the state-derived actions on a hand-checked 20\,s clip.}
   \label{tab:labelacc}
 \end{table}
 

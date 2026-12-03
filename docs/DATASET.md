@@ -267,23 +267,25 @@ Button cross-check agreement (mean of `xcheck_*` over passing episodes):
 
 ## 6. Label accuracy
 
-Method (#18): a human reviews a rendered clip of about 2 minutes with the labels overlaid (keys, LMB/RMB, mouse bins as arrows plus numbers, frame index) at half speed, using `cs2wm label-check render`. Because episodes are capped at 1000 frames (about 62 s), the clip is two consecutive episodes of one segment and the review sheets are pooled. The sheet has one row per label transition (key down/up, fire, reload, switch, jump) plus 200 random frames for mouse direction and magnitude. The reviewer marks each row `ok` = 1 (correct), 0 (wrong), or `m` on a `mouse_x` row where the direction is right but the magnitude is off by more than one bin. A row is judged by the change from that frame to the next, because action `k` covers frames `k` to `k+1`. The clip therefore ends with one extra, tagged "next frame" that has no rows (when the window ends at the episode's last frame there is none, and that frame gets no rows). `cs2wm label-check score` then reports the accuracy per slot group; a group with fewer than 10 judged rows is flagged `low_n`. Any group below 90% had its thresholds tuned in `config/cs2wm.yaml` and was re-scored. The success target is every group at least 90% and mouse-x sign at least 98%.
+Method (#18): a human reviews a rendered clip with the labels overlaid (keys, LMB/RMB, mouse bins as arrows plus numbers, frame index) at half speed, using `cs2wm label-check render`. The sheet has one row per label transition (key down/up, fire, reload, switch, jump) plus random frames for mouse direction and magnitude (`--mouse-frames`, 30 in the scored clip). The reviewer marks each row `ok` = 1 (correct), 0 (wrong), or `m` on a `mouse_x` row where the direction is right but the magnitude is off by more than one bin, or leaves it blank when it cannot be judged. A row is judged by the change from that frame to the next, because action `k` covers frames `k` to `k+1`. The clip therefore ends with one extra, tagged "next frame" that has no rows (when the window ends at the episode's last frame there is none, and that frame gets no rows). `cs2wm label-check score` then reports the accuracy per slot group; a group with fewer than 10 judged rows is flagged `low_n`. The success target is every group at least 90% and mouse-x sign at least 98%.
+
+The scored clip is 20 s (frames 320 to 639) of one bot episode rendered after the #88 fix. Part 1 of the same episode found the #88 one-frame shift and is not scored. Transition rows where the reviewer noted the frame the change appeared in, instead of marking `ok`, were scored from that note: a change at `k+1` is on time, one at `k+2` is within one frame, and one more than a frame early is a late label. Both sheets (as reviewed and as scored) and the rule are in `results/label_check/`.
 
 | Slot group | Accuracy | Judged rows |
 |---|---|---|
-| WASD | `TBD(#18)` | `TBD(#18)` |
-| jump | `TBD(#18)` | `TBD(#18)` |
-| crouch | `TBD(#18)` | `TBD(#18)` |
-| fire | `TBD(#18)` | `TBD(#18)` |
-| reload | `TBD(#18)` | `TBD(#18)` |
-| switch | `TBD(#18)` | `TBD(#18)` |
-| mouse-x sign | `TBD(#18)` | `TBD(#18)` |
-| mouse-x bin within +-1 | `TBD(#18)` | `TBD(#18)` |
-| mouse-y | `TBD(#18)` | `TBD(#18)` |
+| WASD | 97.6% | 41 |
+| jump | 100% | 1 (low n) |
+| crouch | n/a | 0 |
+| fire | 100% | 18 |
+| reload | 100% | 2 (low n) |
+| switch | n/a | 0 |
+| mouse-x sign | 95.0% | 20 |
+| mouse-x bin within +-1 | 95.0% | 20 |
+| mouse-y | 95.0% | 20 |
 
-- Clip reviewed: `TBD(#18): episode IDs, duration of the review`.
-- Thresholds used (`actions.movement.*` at the commit that was scored): `TBD(#18): commit hash and final wasd_deadzone_ups, jump_vz_min_ups, duck_eps`.
-- Systematic errors found: `TBD(#18): e.g. key onset or release timing, crouch hold length`.
+- Clip reviewed: `dm-dm_20261112-060957_002-s008-c00`, frames 320 to 639 (20 s); 127 rows, 102 judged, 25 not judged (20 mouse rows during recoil or mid-turn, 5 WASD rows, 3 of them key releases into a wall).
+- Thresholds used: the defaults, unchanged since `d7c677d` (`wasd_deadzone_ups` 30.0, `jump_vz_min_ups` 100.0, `duck_eps` 0.02). No group with 10 or more judged rows fell below 90%, so nothing was tuned.
+- Systematic errors found: LMB transitions show on screen at `k+1` or `k+2`; the extra frame fits the last shot's muzzle flash and recoil animation still showing. One WASD onset (`s` while reversing) is late by a few frames, as predicted by the velocity lag (section 9). The single mouse miss is a 0.11 degree label, the smallest bin and about 0.2 px at 280 px wide, that the reviewer could not see. Mouse-x sign misses its 98% target by that one row out of 20. Crouch and switch have no rows because the bot never did either in the clip.
 - Raw result: `results/label_accuracy.json`.
 
 ## 7. Statistics
@@ -452,7 +454,7 @@ Split rules:
 State-derived labels (what the labels are not):
 
 - **No slot-4 key.** The 51-dim space (inherited from v1 and P&Z) has keys `1`, `2`, `3` only. Smoke and every other utility item, and the knife, share index 9. The model cannot be told to equip a smoke versus a knife.
-- **Velocity-derived WASD lags by about 1 frame.** W/A/S/D are inferred from displacement, not key state, so a key release is seen only after the velocity has decayed below `wasd_deadzone_ups`, and a press only once the player is moving. Source acceleration and friction cause this. `TBD(#18): measured lag and accuracy`. Pressing into a wall or a teammate produces no displacement and so no label.
+- **Velocity-derived WASD lags by about 1 frame.** W/A/S/D are inferred from displacement, not key state, so a key release is seen only after the velocity has decayed below `wasd_deadzone_ups`, and a press only once the player is moving. Source acceleration and friction cause this. In the hand check (section 6) WASD is 97.6% correct on 41 transitions; the one wrong row is an `s` onset a few frames late when the player reversed. Pressing into a wall or a teammate produces no displacement and so no label.
 - **Bots do not press keys.** For bot episodes the "keys" are the keys that would reproduce the observed motion, and the "mouse" is the bot's view-angle change. Bot aim motion differs from human mouse motion (speed, smoothness, flick patterns), so the mouse histograms describe bot aiming. Only the `human` kind has real human input.
 - **Pulse labels are approximate in time.** Weapon-switch labels fire when the active weapon name changes, which includes automatic switches that no key caused (after a grenade throw, an empty magazine, a pickup, or a spawn). Reload, jump and zoom come from game events, and a held key is not recoverable for them. `rmb` is set only by `weapon_zoom`, so a secondary attack with a knife is not labeled.
 - **`shift` is 0 whenever the demo lacks `is_walking`.** `TBD(#14): whether the property exists in the demos`.

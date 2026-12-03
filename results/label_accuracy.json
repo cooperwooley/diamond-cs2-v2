@@ -1,0 +1,85 @@
+{
+  "sheets": [
+    "results/label_check/part2_labels_scored.csv"
+  ],
+  "groups": {
+    "wasd": {
+      "n": 41,
+      "correct": 40,
+      "accuracy": 0.975609756097561,
+      "min_accuracy": 0.9,
+      "low_n": false,
+      "pass": true
+    },
+    "jump": {
+      "n": 1,
+      "correct": 1,
+      "accuracy": 1.0,
+      "min_accuracy": 0.9,
+      "low_n": true,
+      "pass": true
+    },
+    "crouch": {
+      "n": 0,
+      "correct": 0,
+      "accuracy": null,
+      "min_accuracy": 0.9,
+      "low_n": true,
+      "pass": false
+    },
+    "fire": {
+      "n": 18,
+      "correct": 18,
+      "accuracy": 1.0,
+      "min_accuracy": 0.9,
+      "low_n": false,
+      "pass": true
+    },
+    "reload": {
+      "n": 2,
+      "correct": 2,
+      "accuracy": 1.0,
+      "min_accuracy": 0.9,
+      "low_n": true,
+      "pass": true
+    },
+    "switch": {
+      "n": 0,
+      "correct": 0,
+      "accuracy": null,
+      "min_accuracy": 0.9,
+      "low_n": true,
+      "pass": false
+    },
+    "mouse_x_sign": {
+      "n": 20,
+      "correct": 19,
+      "accuracy": 0.95,
+      "min_accuracy": 0.98,
+      "low_n": false,
+      "pass": false
+    },
+    "mouse_x_bin": {
+      "n": 20,
+      "correct": 19,
+      "accuracy": 0.95,
+      "min_accuracy": 0.9,
+      "low_n": false,
+      "pass": true
+    },
+    "mouse_y": {
+      "n": 20,
+      "correct": 19,
+      "accuracy": 0.95,
+      "min_accuracy": 0.9,
+      "low_n": false,
+      "pass": true
+    }
+  },
+  "blank_rows": 25,
+  "unscored": [
+    "crouch",
+    "switch"
+  ],
+  "pass": false
+}
