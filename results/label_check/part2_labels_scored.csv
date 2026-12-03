@@ -1,0 +1,128 @@
+frame,slot,label,ok,note
+320,wasd,d down,1,
+320,wasd,w down,1,
+320,mouse_x,x bin 16 = +1.65 deg (right),1,
+320,mouse_y,y bin 12 = +2.75 deg (down),1,
+324,mouse_x,x bin 6 = -1.65 deg (left),1,
+324,mouse_y,y bin 9 = +0.22 deg (down),1,
+325,fire,lmb down,1,
+326,wasd,d up,1,
+326,wasd,w up,1,
+326,fire,lmb up,1,"[scored 1: change seen at k+1..k+2, within one frame] looks like 328?"
+330,mouse_x,x bin 7 = -1.10 deg (left),,[not judged] Looks like a few frames before
+330,mouse_y,y bin 10 = +0.55 deg (down),,[not judged] ^
+332,mouse_x,x bin 13 = +0.22 deg (right),1,
+332,mouse_y,y bin 4 = -0.55 deg (up),1,
+334,fire,lmb down,1,
+341,fire,lmb up,1,"[scored 1: change seen at k+1..k+2, within one frame] 343?"
+342,mouse_x,x bin 15 = +1.10 deg (right),,[not judged] I think this is just recoil and reload
+342,mouse_y,y bin 12 = +2.75 deg (down),,[not judged] ^
+346,reload,reload (r),1,
+348,wasd,d down,1,
+354,wasd,s down,0,[scored 0: label more than one frame late] A few frames before
+355,wasd,d up,1,
+356,wasd,s up,1,
+372,mouse_x,x bin 10 = -0.11 deg (left),0,Definitely just recoil and reload
+372,mouse_y,y bin 6 = -0.11 deg (up),0,
+385,fire,lmb down,1,
+398,fire,lmb up,1,
+399,mouse_x,x bin 6 = -1.65 deg (left),,"[not judged] Maybe just recoil, but this is the closest it's looked to real mouse movement"
+399,mouse_y,y bin 3 = -1.10 deg (up),,[not judged] ^
+405,wasd,a down,1,
+406,mouse_x,x bin 11 = +0.00 deg (none),1,
+406,mouse_y,y bin 7 = +0.00 deg (none),1,
+409,wasd,w down,1,
+410,fire,lmb down,1,
+410,mouse_x,x bin 5 = -3.30 deg (left),,[not judged] A few frames before
+410,mouse_y,y bin 1 = -5.50 deg (up),,[not judged] ^
+415,wasd,w up,1,
+416,wasd,a up,1,
+427,fire,lmb up,1,"[scored 1: change seen at k+1..k+2, within one frame] 428 or 429?"
+430,wasd,w down,1,
+439,wasd,a down,1,
+443,wasd,a up,,[not judged] Hard to tell if they actually let go because they are against a wall in that direction
+444,wasd,w up,,[not judged]
+444,mouse_x,x bin 15 = +1.10 deg (right),1,
+444,mouse_y,y bin 9 = +0.22 deg (down),1,
+451,fire,lmb down,1,"[scored 1: change seen at k+1, on time] 452?"
+452,fire,lmb up,1,"[scored 1: change seen at k+1, on time] 453?"
+456,wasd,d down,1,
+456,wasd,s down,1,
+458,wasd,s up,1,
+458,wasd,w down,1,
+462,wasd,d up,1,
+463,wasd,w up,1,
+469,mouse_x,x bin 18 = +5.50 deg (right),1,
+469,mouse_y,y bin 11 = +1.10 deg (down),1,
+472,mouse_x,x bin 19 = +11.00 deg (right),1,
+472,mouse_y,y bin 12 = +2.75 deg (down),1,
+486,fire,lmb down,1,
+487,mouse_x,x bin 12 = +0.11 deg (right),,"[not judged] Again, hard to tell if its just recoil"
+487,mouse_y,y bin 5 = -0.22 deg (up),,[not judged] ^
+493,mouse_x,x bin 16 = +1.65 deg (right),,[not judged] ^
+493,mouse_y,y bin 3 = -1.10 deg (up),,[not judged] ^
+495,mouse_x,x bin 14 = +0.55 deg (right),,[not judged] ^
+495,mouse_y,y bin 3 = -1.10 deg (up),,[not judged] ^
+501,fire,lmb up,1,"[scored 1: change seen at k+1, on time] 502?"
+502,reload,reload (r),1,"[scored 1: change seen at k+1, on time] 503?"
+503,wasd,d down,1,
+504,mouse_x,x bin 11 = +0.00 deg (none),1,
+504,mouse_y,y bin 4 = -0.55 deg (up),1,
+505,mouse_x,x bin 11 = +0.00 deg (none),1,
+505,mouse_y,y bin 4 = -0.55 deg (up),1,
+508,wasd,s down,1,
+509,wasd,d up,,"[not judged] Against wall in this direction, hard to say"
+514,mouse_x,x bin 9 = -0.22 deg (left),1,
+514,mouse_y,y bin 6 = -0.11 deg (up),1,
+515,mouse_x,x bin 8 = -0.55 deg (left),1,
+515,mouse_y,y bin 4 = -0.55 deg (up),1,
+518,wasd,s up,1,
+529,mouse_x,x bin 11 = +0.00 deg (none),1,
+529,mouse_y,y bin 7 = +0.00 deg (none),1,
+536,wasd,a down,1,
+538,wasd,w down,1,
+541,fire,lmb down,1,"[scored 1: change seen at k+1..k+2, within one frame] 542 or 543?"
+543,mouse_x,x bin 13 = +0.22 deg (right),,[not judged] Recoil?
+543,mouse_y,y bin 5 = -0.22 deg (up),,[not judged] ^
+546,wasd,a up,,[not judged] Against wall in this direction
+546,wasd,w up,1,
+553,mouse_x,x bin 14 = +0.55 deg (right),,[not judged] Recoil?
+553,mouse_y,y bin 2 = -2.75 deg (up),,[not judged] ^
+560,fire,lmb up,1,"[scored 1: change seen at k+1..k+2, within one frame] 561 or 562?"
+562,wasd,w down,1,
+563,mouse_x,x bin 13 = +0.22 deg (right),1,
+563,mouse_y,y bin 4 = -0.55 deg (up),1,
+565,wasd,w up,,[not judged] ?
+566,wasd,w down,1,
+567,mouse_x,x bin 9 = -0.22 deg (left),1,
+567,mouse_y,y bin 6 = -0.11 deg (up),1,
+569,fire,lmb down,1,
+574,mouse_x,x bin 9 = -0.22 deg (left),,"[not judged] Recoil?, this is definitely the most dramatic though, so some mouse movement probable"
+574,mouse_y,y bin 12 = +2.75 deg (down),,[not judged] ^
+575,wasd,w up,1,
+585,fire,lmb up,1,
+590,mouse_x,x bin 19 = +11.00 deg (right),1,
+590,mouse_y,y bin 6 = -0.11 deg (up),1,
+591,wasd,d down,1,
+591,wasd,s down,1,
+593,wasd,s up,1,
+595,wasd,d up,1,
+595,mouse_x,x bin 20 = +16.50 deg (right),1,
+595,mouse_y,y bin 7 = +0.00 deg (none),1,
+607,jump,jump (space),1,
+609,wasd,w down,1,
+609,mouse_x,x bin 8 = -0.55 deg (left),1,
+609,mouse_y,y bin 7 = +0.00 deg (none),1,
+614,wasd,w up,1,
+616,wasd,s down,1,
+616,mouse_x,x bin 6 = -1.65 deg (left),1,
+616,mouse_y,y bin 13 = +5.50 deg (down),1,
+621,fire,lmb down,1,
+623,wasd,s up,1,
+628,fire,lmb up,1,"[scored 1: change seen at k+1, on time] 629?"
+631,wasd,d down,1,
+631,wasd,w down,1,
+636,wasd,d up,1,
+638,wasd,w up,1,
+638,mouse_x,x bin 16 = +1.65 deg (right),1,
+638,mouse_y,y bin 6 = -0.11 deg (up),1,
