@@ -1,0 +1,11 @@
+% Measured on: NVIDIA GeForce RTX 3060.
+\begin{tabular}{lrr}
+\toprule
+Configuration & fp32 (fps) & bf16 (fps) \\
+\midrule
+Denoiser only, 1 step & \textbf{28.3} & \textbf{16.5} \\
+Denoiser only, 3 steps & 10.0 & 9.2 \\
+Denoiser + upsampler, 1 step & 12.3 & 11.0 \\
+Denoiser + upsampler, 3 steps & 4.3 & 3.7 \\
+\bottomrule
+\end{tabular}

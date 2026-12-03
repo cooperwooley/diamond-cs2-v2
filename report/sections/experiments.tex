@@ -1,41 +1,86 @@
-\section{Experiments}
+\section{Experiments and Results}
 \label{sec:experiments}
-Three denoisers are compared: \textbf{v2}, the \textbf{v1} zero-action model, and the \textbf{shuffled} control (\cref{sec:method}).
-v2 and the control use the v1 upsampler.
-All evaluations run on held-out demos.
 
-\subsection{H1: controllability}
-\label{sec:h1}
-\textbf{Protocol.}
-A model is controllable if commanded camera motion appears in its output.
-We measure this without ground truth for the generated frames.
-From each of $N=50$ held-out contexts (4 real frames with their actions) we roll out 32 frames while holding one scripted action:
-yaw at $\pm\{2,4,10,20,30,60\}$ bins, pitch at $\pm\{2,4,10,20\}$ bins, each of W, S, A, D, and a no-op.
-The v1 model, which was trained only on zero actions, receives the same action inputs; the sampling noise is shared across models.
-We use a single denoising step.
-The first four generated frames are excluded from all statistics, because the model's history there still contains real actions.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/rollout_follow.png}
+  \caption{A 64-frame rollout from a held-out test episode. All three rows start from the same four real frames (``context''). The models then generate every frame themselves, given the real actions of the episode. v2 (middle) turns with the real player and ends up looking at the same street as the ground truth (top). The shuffled-action control (bottom) keeps looking at the first building, because it never learned what the actions mean.}
+  \label{fig:follow}
+\end{figure*}
 
-\textbf{Estimating ego-rotation.}
-For each pair of consecutive generated frames, after the upsampler, we compute the image shift by phase correlation on Hann-windowed grayscale images, with Farneback optical-flow medians as an alternative estimator.
-Pixels convert to degrees through the horizontal field of view, theoretically $\approx106^\circ$ for a 16:9 frame at CS2's fixed $90^\circ$ field of view.
-Instead of relying on the theory we \emph{calibrate on ground truth}: on pairs of consecutive real test frames, whose label-implied rotation is known, the estimator's output must correlate with the label at $r\ge0.8$; we obtain $r=\TBDestimatorR$ for yaw.
-The calibration regresses the measured shift on the exact label, $\mathrm{px}=a+b\cdot\mathrm{label}$, and converts with $1/b$ degrees per pixel (\TBDdegperpx\ for yaw).
-The direction matters.
-The label is exact and the shift is noisy (moving players and estimation error), so regressing the label on the shift would shrink the slope by about $r^2$, a regression dilution.
-Rotation is estimated at $150{\times}280$ because $30{\times}56$ gives under one pixel per small bin; we repeat the analysis at $30{\times}56$ as a robustness check.
-
-\textbf{Metrics.}
-Per model and axis we report Pearson $r$ and the regression slope of estimated against commanded rotation (a slope of 1 is perfect), the sign accuracy over non-zero commands, per-bin means with 95\,\% bootstrap intervals (resampled over contexts, since frames in a rollout are correlated), and the drift under the no-op script.
-
-\textbf{Results.}
-\Cref{tab:h1} contains the main result.
-For yaw, v2 reaches $r=\TBDhOneRvTwo$ and a sign accuracy of \TBDhOneSignVtwo, against $r=\TBDhOneRvOne$ for the v1 model and $r=\TBDhOneRshuf$ for the shuffled control.
-\Cref{fig:h1} shows the commanded--estimated relation per frame and the per-bin curves.
+\subsection{Dataset}
+\label{sec:dataset}
+The pipeline produced 102 demos, which give 11.0 hours of paired data (\cref{tab:dataset}).
+We split by demo, so no match appears in both the training and the test set.
+Every result below uses only the 11 held-out test demos.
+The data is dominated by a few actions: W is on in 53\,\% of training frames and fire in 13\,\%, while jump and reload are each under 1\,\%.
+The bots never crouched or switched weapons, so those labels are always zero.
 
 \begin{table}[t]
   \centering\small
-  \resulttable{h1}{\#32}{Pearson r, slope and sign accuracy of estimated vs.\ commanded yaw and pitch, for v2, v1 and shuffled; no-op drift.}
-  \caption{H1 controllability. Estimated vs.\ commanded rotation under scripted inputs, 50 held-out contexts.}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Split & Demos & Episodes & Frames & Hours \\
+    \midrule
+    Train & 91 & 1{,}006 & 564{,}842 & 9.8 \\
+    Test & 11 & 122 & 69{,}374 & 1.2 \\
+    \midrule
+    Total & 102 & 1{,}128 & 634{,}216 & 11.0 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Dataset size. Frames are 16 per second.}
+  \label{tab:dataset}
+\end{table}
+
+\subsection{Label accuracy}
+\label{sec:labelacc}
+Because the labels come from rules, we checked them by eye.
+We rendered a 20-second clip with the labels drawn on top and stepped through it at half speed.
+Every label change (a key going down or up, a shot, a reload) and 30 random frames for mouse direction were marked right or wrong.
+\Cref{tab:labelacc} shows the result.
+Movement keys are right 98\,\% of the time and fire is right in all 18 cases.
+Mouse direction is right in 19 of 20 frames, and the one miss is a $0.11^\circ$ movement, smaller than a pixel.
+About a third of the sampled mouse frames could not be judged, because the recoil of a spray shakes the screen and hides the aim.
+An earlier pass of this check found a real bug: after a CS2 update, the rendered frames had moved one frame out of line with the labels.
+We fixed it and added an automatic check that measures this offset before every render.
+
+\begin{table}[t]
+  \centering\small
+  \resulttable{label_accuracy}{\#18}{Per-group label accuracy and number of judged rows.}
+  \caption{Label accuracy on a hand-checked 20-second clip. ``Judged'' counts the rows the reviewer could decide. Crouch and weapon switch never happen in the clip.}
+  \label{tab:labelacc}
+\end{table}
+
+\subsection{H1: Does the model follow the controls?}
+\label{sec:h1}
+\textbf{Test.}
+When the actions are scripted there is no real footage to compare with, so instead we measure how much the generated view moves.
+From each of 50 starting points in the test set, we hold one scripted action for 32 frames: turning left or right at six speeds, looking up or down at four speeds, W, S, A, D, or no input.
+The model generates every frame with one denoising step, followed by the upsampler.
+For each pair of consecutive generated frames we estimate how far the image shifted using phase correlation, and we convert pixels to degrees with a factor fitted on real test frames whose rotation we know.
+For W and S we instead check whether the image expands or shrinks, which is how walking forward or backward looks.
+We compare the main model (v2) with the shuffled-action control.
+
+\textbf{Results.}
+\Cref{tab:h1,fig:h1} show the result.
+v2 turns in the commanded direction 86\,\% of the time for left and right and 94\,\% of the time for up and down.
+The control is at 49\,\% and 53\,\%, the same as a coin flip.
+For walking, the v2 image expands on 95\,\% of W commands and shrinks on 96\,\% of S commands.
+The control's image tends to expand no matter what is pressed, so it is right on W 76\,\% of the time but on S only 26\,\%.
+With no input, v2's view drifts by $0.02^\circ$ per frame, ten times less than the control's.
+H1 holds: the model uses the real actions, and the shuffled control shows that this comes from the labels and not from the architecture.
+
+The direction is reliable, but the size of the turn is not.
+The slope in \cref{tab:h1} says that v2 turns only about 40\,\% as far as commanded left and right, and 70\,\% as far up and down.
+\Cref{fig:h1} shows why: small turns follow the command well, but turns faster than about $1^\circ$ per frame level off.
+Fast flicks are rarer in the bot data, and our rotation estimate is itself imperfect.
+On real frames it agrees with the true rotation at $r=0.78$, just under the 0.8 we planned to require, so the slopes are rough.
+Repeating the test on the $56{\times}30$ frames, before the upsampler, gives the same picture (80\,\% correct direction for left and right).
+
+\begin{table}[t]
+  \centering\small
+  \resulttable{h1}{\#32}{Pearson r, slope and sign accuracy of estimated vs.\ commanded yaw and pitch, for v2 and shuffled; no-op drift.}
+  \caption{H1 controllability over 50 test starting points. $r$ is the correlation between commanded and measured rotation, slope is measured over commanded (1 is perfect), and sign is how often the view turns the commanded way. Drift is the turn per frame with no input.}
   \label{tab:h1}
 \end{table}
 
@@ -47,81 +92,82 @@ For yaw, v2 reaches $r=\TBDhOneRvTwo$ and a sign accuracy of \TBDhOneSignVtwo, a
   \begin{minipage}[t]{0.49\textwidth}\centering
     \resultfigure{h1_per_bin}{\linewidth}{\#32}{Per-bin mean estimated rotation with 95\% bootstrap CI.}
   \end{minipage}
-  \caption{H1. Left: commanded vs.\ estimated rotation for every generated frame pair. Right: mean estimate per commanded bin with 95\,\% bootstrap intervals.}
+  \caption{H1: commanded turn (horizontal axis) against the turn measured in the generated frames (vertical axis), for left/right (yaw) and up/down (pitch). The dashed line is a perfect match. Left: every generated frame pair. Right: the average for each commanded speed, with 95\,\% confidence intervals. v2 follows small turns and levels off for fast ones; the shuffled control stays flat at zero.}
   \label{fig:h1}
 \end{figure*}
 
-\subsection{H2: volumetric smoke}
-\label{sec:h2}
-On held-out smoke episodes we compare generated and real frames inside smoke and on static geometry, for v2 and v1.
-A smoke mask is built for every frame from the smoke events (detonation to expiry, with position) and the spectated player's eye position, angles and field of view.
-The smoke volume is a sphere of radius 144 units that is projected to an image ellipse and dilated by 2 pixels.
-The static mask is the complement of all smoke masks, minus a box around the viewmodel, restricted to frames in which no enemy is in the view frustum.
-We compute LPIPS (AlexNet) and SSIM within each mask for teacher-forced single-step predictions and for 16-step autoregressive rollouts, with bootstrap intervals.
-\Cref{tab:h2} gives the result; for v2, the \TBDhTwoCondition LPIPS is \TBDhTwoSmoke\ inside smoke and \TBDhTwoStatic\ on static geometry.
-Examples are in \cref{fig:h2}.
+\subsection{Prediction quality}
+\label{sec:quality}
+We also compare predictions with real frames when the models are given the real actions of a test episode.
+For a single next frame, v2 reaches a PSNR of 29.6\,dB, against 28.5\,dB for the control and 25.4\,dB for simply copying the last frame.
+Over 64-frame rollouts we compute FID at $56{\times}30$ on 2048 frames (lower is better): 76.7 for v2 and 98.4 for the control.
+\Cref{fig:follow} shows why the gap is large: v2 turns where the real player turned, while the control keeps looking where it started.
+Long rollouts still blur and drift, and they break when the player dies, because the death camera cannot be predicted from the actions.
 
-\begin{table}[t]
-  \centering\small
-  \resulttable{h2}{\#33}{LPIPS and SSIM inside smoke vs.\ on static geometry, single-step and 16-step rollouts, v2 and v1.}
-  \caption{H2. LPIPS (lower is better) and SSIM (higher is better) within smoke and static masks.}
-  \label{tab:h2}
-\end{table}
+The test loss of the denoiser falls steadily over the 150 epochs and ends at 0.044 (\cref{fig:loss}).
+v1 ended at 0.058, but its test set came from YouTube footage, so the two numbers are not directly comparable.
+v1's checkpoint was lost, which is why it does not appear in the other experiments.
 
 \begin{figure}[t]
   \centering
-  \resultfigure{h2_triptych}{\linewidth}{\#33}{Ground truth, generated frame and smoke mask.}
-  \caption{H2 examples: ground truth, generated frame, and projected smoke mask.}
-  \label{fig:h2}
-\end{figure}
-
-\subsection{Carried-over v1 metrics}
-\label{sec:carried}
-For comparability with v1 we repeat its evaluations.
-\Cref{fig:loss} shows the test loss of both models per epoch on the same axes, which is possible because the epoch definition is shared.
-\Cref{fig:rollouts} shows single-step predictions and 64-frame autoregressive rollouts from the same held-out contexts, using three denoising steps as v1 did.
-\Cref{tab:carried} reports FID at $30{\times}56$ over 2048 generated and real frames with the default Inception features.
-FID is \TBDfidVone\ for v1 on its own test set and \TBDfidVtwo\ for v2 on the v2 test set.
-The third row, v1 on the v2 test set, is a domain-shift reference (\TBDfidShift): the two test sets differ in source (YouTube vs.\ rendered bot play), so numbers across datasets are not directly comparable.
-
-\begin{table}[t]
-  \centering\small
-  \resulttable{carried}{\#34}{FID at 30x56: v1 on v1 test, v2 on v2 test, v1 on v2 test.}
-  \caption{FID at $30{\times}56$ (2048 frames).}
-  \label{tab:carried}
-\end{table}
-
-\begin{figure}[t]
-  \centering
-  \resultfigure{loss_curves}{\linewidth}{\#34}{Test loss per epoch, v1 and v2.}
-  \caption{Test loss against epoch for v1 and v2.}
+  \resultfigure{loss_curves}{0.85\linewidth}{\#34}{Test loss per epoch, v1 and v2.}
+  \caption{Denoiser test loss per epoch. v1 and v2 use the same epoch length but different test sets.}
   \label{fig:loss}
 \end{figure}
 
-\begin{figure*}[t]
+\textbf{Upsampler.}
+On 256 held-out full-resolution frames, the new upsampler scores an LPIPS of 0.10 against 0.56 for plain bicubic resizing (lower is better).
+Its PSNR is 27.4\,dB against 25.9\,dB.
+\Cref{fig:ups} shows that it restores sharp edges and details, such as players and wall textures, that bicubic resizing cannot.
+
+\begin{figure}[t]
   \centering
-  \resultfigure{rollout_strip}{\textwidth}{\#34}{Rollout strips from held-out contexts.}
-  \caption{Autoregressive rollouts of 64 frames from held-out contexts: ground truth and generated frames.}
-  \label{fig:rollouts}
-\end{figure*}
+  \includegraphics[width=\linewidth]{figures/upsampler_grid.png}
+  \caption{Upsampler on held-out frames. From left: the $56{\times}30$ input, bicubic resizing, our upsampler, and the real $280{\times}150$ frame.}
+  \label{fig:ups}
+\end{figure}
 
-\textbf{Upsampler compatibility.}
-v2 low-resolution frames are produced by a different path from v1's (HLAE without HUD instead of YouTube video with HUD, and with the clamp fix).
-We therefore compare the v1 upsampler with bicubic interpolation on the full-resolution subset of v2 and on v1's own test frames.
-On v2 frames the upsampler's LPIPS is \TBDupsVtwo\ against \TBDupsBicubic\ for bicubic, and on v1 frames it is \TBDupsVone.
-We accept reuse if the v2 LPIPS is within 15\,\% of the v1 LPIPS and better than bicubic; otherwise play and evaluation fall back to bicubic.
-
-\subsection{Interactive play}
+\subsection{Playing the model}
 \label{sec:play}
-The play loop turns keyboard and mouse input into the same 51-dimensional action using the shared configuration.
-Mouse motion is accumulated over each frame and converted to degrees by $0.022\times$ sensitivity before binning.
-(DIAMOND's loop keeps only the last motion event of a frame, which undercounts fast turns.)
-It starts from four real frames and actions of a held-out episode.
-\Cref{tab:fps} reports frames per second on an \TBDfpsgpu for one and three denoising steps, fp32 and bf16, with and without the upsampler; the headline configuration runs at \TBDfps\,fps.
+On an NVIDIA RTX 3060, the full model (denoiser and upsampler, one denoising step each) runs at 12.3 frames per second, and the denoiser alone at 28.3 (\cref{tab:fps}).
+Half precision (bf16) is slower on this GPU, so we play in full precision.
+To check the controls by hand, we held each one for about two seconds and rated the effect as clear (2), weak (1) or none (0).
+The results are in \cref{tab:ratings}.
+Turning, looking, W, A, S, D and fire are all clear.
+Jump, reload and the weapon switches are weak, and crouch does nothing.
+These weak controls match how often each action appears in the training data, which is almost never.
+\Cref{fig:play} shows frames from a live session.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/play_frames.jpg}
+  \caption{Frames from a live play session, all generated by the model. The overlay in the corners shows the keys being pressed, the mouse input and the frame rate.}
+  \label{fig:play}
+\end{figure}
 
 \begin{table}[t]
   \centering\small
-  \resulttable{play_fps}{\#28}{FPS on an RTX 3060 for 1 vs.\ 3 denoising steps, fp32 vs.\ bf16, with and without the upsampler.}
-  \caption{Play frame rate on an RTX 3060.}
+  \resulttable{play_fps}{\#28}{FPS on an RTX 3060.}
+  \caption{Play speed on an RTX 3060 in frames per second.}
   \label{tab:fps}
+\end{table}
+
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{lcr}
+    \toprule
+    Control & Rating & In training data \\
+    \midrule
+    Turn left / right & 2 / 2 & -- \\
+    Look up / down & 2 / 2 & -- \\
+    W / A / S / D & 2 / 2 / 2 / 2 & 53 / 22 / 9 / 18\,\% \\
+    Fire & 2 & 12.8\,\% \\
+    Jump & 1 & 0.5\,\% \\
+    Reload & 1 & 0.2\,\% \\
+    Switch to pistol / knife & 1 / 1 & 0\,\% \\
+    Crouch & 0 & 0\,\% \\
+    \bottomrule
+  \end{tabular}
+  \caption{Controls rated by hand while playing: 2 = clear, 1 = weak, 0 = no effect. The last column is the share of training frames with that action.}
+  \label{tab:ratings}
 \end{table}

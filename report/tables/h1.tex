@@ -1,0 +1,11 @@
+% Bold marks the best controllable model per column; null controls (shuffled) are never bold.
+\begin{tabular}{@{}l@{\hspace{5pt}}r@{\hspace{3pt}}r@{\hspace{3pt}}r@{\hspace{6pt}}r@{\hspace{3pt}}r@{\hspace{3pt}}r@{\hspace{6pt}}r@{}}
+\toprule
+& \multicolumn{3}{c}{Yaw} & \multicolumn{3}{c}{Pitch} & no-op yaw \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & $r$ & slope & sign (\%) & $r$ & slope & sign (\%) & drift ($^\circ$/frame) \\
+\midrule
+v2 & \textbf{0.48} & \textbf{0.39} & \textbf{85.8} & \textbf{0.55} & \textbf{0.72} & \textbf{94.3} & \textbf{0.020} \\
+shuffled & 0.00 & 0.00 & 48.8 & 0.01 & 0.02 & 52.5 & 0.199 \\
+\bottomrule
+\end{tabular}

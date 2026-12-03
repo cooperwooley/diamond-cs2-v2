@@ -1,22 +1,24 @@
 \section{Related Work}
 \label{sec:related}
-\paragraph{Diffusion world models.}
-DIAMOND~\cite{alonso2024diamond} trains a diffusion model, in the EDM formulation~\cite{karras2022edm}, to predict the next observation from a short history of frames and actions.
-It was introduced as a world model for reinforcement learning on Atari and was also applied to Counter-Strike: Global Offensive.
-We use its denoiser--upsampler architecture and training code (\cref{sec:method}).
-GameNGen~\cite{valevski2025gamengen} simulates Doom with a diffusion model that is conditioned on past frames and actions; its training data was recorded from reinforcement-learning agents, which like our bots provide paired data without human effort.
-Oasis~\cite{oasis2024} and MineWorld~\cite{guo2025mineworld} are real-time interactive world models for Minecraft, the latter a visual--action autoregressive transformer.
-Genie~\cite{bruce2024genie} learns a playable model from videos \emph{without} action labels by inferring latent actions.
-We differ in scale and in where the labels come from: we simulate a game that exposes its state, so the actions are not learned.
+\paragraph{Base paper: DIAMOND.}
+DIAMOND (DIffusion As a Model Of eNvironment Dreams)~\cite{alonso2024diamond} uses a diffusion model as a game simulator.
+It was first built as a world model for reinforcement learning on Atari, and the authors also trained it on CS:GO.
+The CS:GO version has two parts.
+A \emph{denoiser} works at a very low resolution ($56{\times}30$ pixels): it looks at the last four frames and actions and generates the next frame.
+An \emph{upsampler} then turns each small frame into a sharper $280{\times}150$ frame for display.
+It was trained on about 87 hours of CS:GO deathmatch with recorded human inputs~\cite{pearce2021counterstrike}, and it can be played at about 10 frames per second on one GPU.
+We use DIAMOND's architecture and training code unchanged, and what we change is the data.
 
-\paragraph{Counter-Strike data and behavioural cloning.}
-Pearce and Zhu~\cite{pearce2021counterstrike} collected Counter-Strike: Global Offensive deathmatch frames together with human keyboard and mouse input and trained an agent by behavioural cloning.
-Their action encoding (keys, clicks, and binned mouse deltas) is the 51-dimensional layout that DIAMOND's CS:GO model and our v2 model use.
-Our data differs in two ways: it is for CS2, and the actions are reconstructed from state because the demo format gives no reliable input stream (\cref{sec:data}).
+\paragraph{Other game world models.}
+GameNGen~\cite{valevski2025gamengen} simulates Doom with a diffusion model.
+Its training data came from reinforcement-learning agents, which, like our bots, produce paired frames and actions without human effort.
+Oasis~\cite{oasis2024} and MineWorld~\cite{guo2025mineworld} are real-time world models for Minecraft.
+Genie~\cite{bruce2024genie} learns a playable model from videos that have \emph{no} actions, by inventing its own latent actions.
+Our setting is smaller, and our actions are real ones that we can read from the game.
 
-\paragraph{Inverse dynamics and action labelling.}
-When videos have no action labels, a common approach is to learn them.
-VPT~\cite{baker2022vpt} trains an inverse-dynamics model (IDM) on a small labelled set and uses it to label a large corpus of Minecraft videos; Genie~\cite{bruce2024genie} learns latent actions without any labels.
-Our labels are instead computed by deterministic rules from game state, which is possible only because the data is generated in the engine.
-The rules make every label auditable, at the cost of the systematic errors that we measure and list in \cref{sec:limits}.
-A learned IDM is a natural complement and is part of our future work.
+\paragraph{Counter-Strike data and action labels.}
+Pearce and Zhu~\cite{pearce2021counterstrike} recorded CS:GO frames together with human keyboard and mouse input to train an agent by imitation.
+Their 51-number action format is the one DIAMOND uses, and we keep it.
+When videos have no action labels, a common fix is to train an inverse-dynamics model that guesses the action from the frames, as VPT~\cite{baker2022vpt} does for Minecraft.
+We do not need to guess, because we generate the data inside the game and can compute each action from the recorded game state.
+Simple rules make every label easy to check, but they also have systematic errors, which we measure in \cref{sec:labelacc}.

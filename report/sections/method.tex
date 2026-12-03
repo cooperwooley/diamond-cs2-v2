@@ -1,35 +1,76 @@
 \section{Method}
 \label{sec:method}
-\subsection{Architecture}
-We use DIAMOND's two-stage design~\cite{alonso2024diamond}, which has two diffusion models in the EDM formulation~\cite{karras2022edm}.
-Both are 2D U-Nets whose inputs are scaled by the EDM preconditioners ($c_\mathrm{in}, c_\mathrm{skip}, c_\mathrm{out}, c_\mathrm{noise}$ with $\sigma_\mathrm{data}=0.5$).
+The method has two halves: a data pipeline that produces paired frames and actions (\cref{fig:pipeline}), and the DIAMOND model trained on them.
 
-\textbf{Denoiser.}
-The denoiser predicts the next $30{\times}56$ frame.
-It is conditioned on the previous $4$ frames, which are concatenated to the noisy frame channel-wise, and on the corresponding $4$ actions.
-Each action vector is projected linearly to a 2048-dimensional embedding, which is summed with Fourier embeddings of the noise level and of the noise level applied to the history, and then drives the U-Net's adaptive group-normalisation layers.
-The U-Net has four resolutions with $128,256,512,1024$ channels and two residual blocks each, with self-attention at the two lowest resolutions.
-Training sequences have $4+1+4$ frames: four conditioning frames, the target, and four more frames that the model unrolls on its own predictions.
-The optimiser is AdamW (learning rate $10^{-4}$, weight decay $10^{-2}$) with 100 warm-up steps and gradient-norm clipping at 10.
-Training noise levels $\sigma$ are drawn so that $\ln\sigma$ is normal with mean $-1.2$ and standard deviation $1.2$.
-Sampling uses Euler steps with $\rho=7$ over $\sigma\in[0.002,5]$; the number of denoising steps is a speed--quality knob that we state for each experiment.
+\begin{figure*}[t]
+  \centering
+  \input{figures/pipeline}
+  \caption{Data pipeline. Bots play an offline match that is recorded as a demo. Each bot's life is replayed in first person and rendered, the action of every frame is computed from the game state, and episodes that pass quality checks are packed and uploaded to the training cluster.}
+  \label{fig:pipeline}
+\end{figure*}
 
-\textbf{Upsampler.}
-A second, smaller diffusion model maps a $30{\times}56$ frame to $150{\times}280$ (factor 5), conditioned on the bicubically upsampled frame.
-It sees no actions.
-For v2 we therefore \emph{reuse the v1 upsampler unchanged} and train only the denoiser.
-The reuse is possible because v2 low-resolution frames are made as v1's were, up to the clamp that fixes the uint8 wrap (\cref{sec:data}).
-We verify the compatibility in \cref{sec:experiments}.
+\subsection{Generating and rendering the data}
+\textbf{Bot matches.}
+CS2 runs offline on the map \texttt{de\_dust2} in deathmatch mode with 10 bots and only rifles allowed, while the game records a demo of the match.
+Keeping to one map, one mode and one weapon type makes 11 hours of data go further.
+A watchdog restarts the game if it crashes, so data can be generated overnight without supervision.
+
+\textbf{Following one player.}
+A demo contains ten players, but a frame needs one camera.
+We split the match into \emph{lives} (spawn to death) and render one bot's life at a time from its own eyes.
+Half a second is cut from the start and end of each life to avoid camera transitions.
+Lives are cut into \emph{episodes} of at most 1000 frames (about one minute).
+
+\textbf{Rendering.}
+The HLAE tool~\cite{hlae} replays the demo at a fixed 16 frames per second and captures each frame before the game draws its HUD, so frames have no crosshair, health bar or kill feed.
+Frames are captured at $1280{\times}720$, shrunk to $280{\times}150$, and shrunk again to the $56{\times}30$ size the denoiser uses, with the same steps as v1.
+
+\subsection{Computing the actions}
+\label{sec:labels}
+Each frame gets a 51-number action in the format of Pearce and Zhu~\cite{pearce2021counterstrike}: 11 keys (W, A, S, D, jump, crouch, walk, three weapon slots and reload), the two mouse buttons, and the mouse movement split into 23 horizontal and 15 vertical bins.
+Bots do not press keys, and the demos do not store reliable button presses, so we compute the action from what the bot actually did between this frame and the next.
+We read the bot's state from the demo with the demoinfocs parser~\cite{demoinfocs}.
+\begin{itemize}[nosep,leftmargin=1.2em]
+  \item \textbf{Mouse}: the change in view angle (yaw and pitch) between frames, rounded to the nearest bin.
+  \item \textbf{W, A, S, D}: the bot's movement, measured relative to where it is looking. W is on if it moves forward faster than 30 units per second, and A, S and D follow the same rule.
+  \item \textbf{Jump and crouch}: a jump event or a fast upward speed, and the crouch amount.
+  \item \textbf{Fire, reload, weapon switch}: the game's fire and reload events, and changes of the held weapon.
+\end{itemize}
+\Cref{fig:overlay} shows one labelled frame.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/label_overlay.jpg}
+  \caption{One test frame with its computed action drawn on top. The bot is moving forward and left (W, A), firing (LMB), and flicking the mouse left and up (arrows, with the mouse bin in degrees).}
+  \label{fig:overlay}
+\end{figure}
+
+Getting the timing right matters as much as getting the rule right.
+Frames are rendered every 4 game ticks, and the action of frame $k$ covers the ticks between frame $k$ and frame $k+1$.
+Every episode passes automatic quality checks before it is kept, for example no missing ticks, no teleports and no impossible turns.
+
+\subsection{Model}
+We use DIAMOND's CS:GO architecture~\cite{alonso2024diamond} unchanged.
+The \textbf{denoiser} is a diffusion U-Net that generates the next $56{\times}30$ frame.
+It sees the previous four frames, stacked with the noisy frame it is cleaning up, and the previous four actions, which are turned into an embedding that adjusts every layer of the network.
+During training it also predicts four more frames from its own outputs, so it learns to handle its own mistakes.
+At play time a single denoising step is enough.
+The \textbf{upsampler} is a second, smaller diffusion model that turns each $56{\times}30$ frame into a $280{\times}150$ frame.
+It does not see actions.
+The proposal planned to reuse the v1 upsampler, but that checkpoint was lost with the cloud machine that stored it, so we trained a new one on v2's full-resolution frames.
 
 \subsection{Training}
-The denoiser is trained from scratch on the v2 training split for 150 epochs of 400 optimiser steps each, at an effective batch size of 128 sequences.
-These are v1's epoch definition and effective batch (v1 used 8 sequences $\times$ 16 gradient-accumulation steps on a smaller GPU), so v1 and v2 loss curves are directly comparable per epoch.
-On the cluster's H100 GPUs we run bf16 autocast with TF32 matrix multiplies and a batch of 128 with no gradient accumulation.
-Jobs are limited to 48 hours, so training must survive pre-emption: the scheduler sends SIGUSR1 ten minutes before the limit, the trainer saves a full checkpoint at the next optimiser step (including the steps already done in the current epoch) and exits, and a pre-submitted successor job resumes from it without double-counting an epoch.
-The main run took \TBDtrainwall\ hours of wall-clock time on one H100.
+All models are trained on one NVIDIA H100 GPU on Missouri S\&T's Mill cluster, using the free queue, where jobs can be stopped at any time.
+Training saves checkpoints often and resubmits itself, so a stopped job picks up where it left off.
+The denoiser trains for 150 epochs of 400 steps with a batch of 128 sequences (the same epoch definition as v1), which took 9.9 hours.
+The upsampler took 5.8 hours.
 
-\subsection{Shuffled-action control}
-To separate the effect of \emph{true} actions from that of an architecture that merely has an action input, we train a second denoiser with identical architecture, data and schedule, in which each training episode receives the action sequence of a different training episode (a seeded permutation that prefers a shift across demos, cropped or tiled to length).
-This keeps the marginal and temporal statistics of the actions and breaks the correspondence with the frames.
-The test split keeps its true actions.
-A model that merely memorises action statistics would do equally well as v2 in H1; a model that uses the actions would not.
+\textbf{Shuffled-action control.}
+To show that the model really uses the actions, we train a second denoiser with the same data, architecture and schedule, but each training episode gets the actions of a \emph{different} episode.
+The actions still look realistic, but they no longer match the frames.
+If the main model is controllable and this one is not, the difference comes from the real labels.
+
+\subsection{Playing the model}
+\label{sec:playloop}
+The play loop starts from four real frames of a test episode.
+Each frame, it reads the keyboard and mouse, turns them into the same 51-number action using the same settings as the labels, and asks the model for the next frame.
